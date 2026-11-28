@@ -2,88 +2,110 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Qué ver esta noche</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#EEF1F6;--ink:#17203A;--red:#D93A4F;--muted:#5B6479;--line:#C5CCDC;--card:#fff}
+:root{--bg:#fff;--alt:#F5F5F7;--ink:#1D1D1F;--mute:#6E6E73;--blue:#0071E3;--line:#D2D2D7}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
-h1,h2{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0;line-height:1.1}
-h1{font-weight:800;font-size:clamp(28px,6vw,44px);letter-spacing:-.02em}
-h2{font-weight:600;font-size:20px;margin-bottom:6px}
-header,main{max-width:1000px;margin:0 auto;padding:0 18px}
-header{padding-top:max(22px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-#summary{margin:6px 0 0;color:var(--muted);font-size:15px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:8px 16px;font-weight:500}
-button:hover{background:var(--ink);color:#fff}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.tabs{display:inline-flex;margin:20px 0 14px;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:3px}
-.tabs button{border:0;padding:7px 20px}
-.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
-#status{min-height:24px;color:var(--muted);margin:4px 0 12px}
-.ticket{background:#fff;border:1.5px solid var(--ink);border-radius:16px;margin-bottom:24px}
-.stub{padding:20px 22px;position:relative}
-.stub+.stub{border-top:2px dashed var(--line)}
-.stub+.stub::before,.stub+.stub::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink)}
-.stub+.stub::before{left:-13px;clip-path:inset(0 0 0 50%)}
-.stub+.stub::after{right:-13px;clip-path:inset(0 50% 0 0)}
-.stub p{margin:0 0 12px;color:var(--muted);max-width:62ch}
-input[type=text]{width:100%;max-width:420px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
-#prof{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-select{padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
-#go{background:var(--red);border-color:var(--red);color:#fff}
-#go:hover{background:var(--ink);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding-bottom:40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.poster{aspect-ratio:2/3;background:linear-gradient(160deg,var(--ink),#3A4672);color:#fff;display:flex;align-items:flex-end;padding:10px;font-family:"Bricolage Grotesque",sans-serif;font-weight:600}
-.poster img{width:100%;height:100%;object-fit:cover;display:block}
+button{cursor:pointer}
+:focus-visible{outline:3px solid rgba(0,113,227,.5);outline-offset:2px}
+
+.bar{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 22px 0;background:rgba(255,255,255,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
+.brand{font-weight:600}
+.tabs{display:inline-flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px}
+.tabs button{border:0;background:transparent;border-radius:7px;padding:5px 16px;font-size:13px;font-weight:500}
+.tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.link{justify-self:end;border:0;background:none;color:var(--blue);font-size:14px;padding:6px 0}
+.link:hover{text-decoration:underline}
+
+.hero,main{max-width:1100px;margin:0 auto;padding-left:22px;padding-right:22px}
+.hero{padding-top:56px}
+h1{margin:0;font-size:clamp(40px,8vw,72px);line-height:1.05;letter-spacing:-.035em;font-weight:700}
+#summary{margin:10px 0 0;font-size:clamp(19px,3vw,24px);color:var(--mute);font-weight:500;letter-spacing:-.015em}
+main{padding-bottom:72px}
+#status{min-height:26px;margin:18px 0 8px;color:var(--mute);font-size:15px}
+
+.group{background:var(--alt);border-radius:22px;margin:16px 0 40px;overflow:hidden}
+.item{padding:24px 28px}
+.item+.item{border-top:1px solid var(--line)}
+.item h2{margin:0 0 6px;font-size:21px;font-weight:600;letter-spacing:-.02em}
+.item p{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:64ch}
+input[type=text],select{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:17px}
+input[type=text]{width:100%;max-width:440px}
+input[type=file]{font-size:14px;color:var(--mute)}
+input[type=file]::file-selector-button,.btn{border:0;border-radius:980px;background:var(--blue);color:#fff;padding:9px 20px;font-size:14px;font-weight:500;margin-right:12px;cursor:pointer}
+input[type=file]::file-selector-button:hover,.btn:hover{background:#0077ED}
+#prof{margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rng{display:flex;align-items:center;gap:18px;max-width:480px}
+input[type=range]{flex:1;accent-color:var(--blue)}
+#minVal{min-width:3.4ch;text-align:right;font-size:32px;font-weight:700;letter-spacing:-.03em}
+
+.row{margin-top:40px}
+.row h2{margin:0 0 14px;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.scroller{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -22px;padding:4px 22px 20px;scroll-padding-left:22px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.scroller::-webkit-scrollbar{display:none}
+.card{flex:0 0 clamp(150px,42vw,190px);scroll-snap-align:start}
+.poster{aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#E8E8ED,#C7C7CC);box-shadow:0 4px 18px rgba(0,0,0,.14);display:flex;align-items:flex-end;padding:12px;font-size:15px;font-weight:600}
 .poster:has(img){padding:0}
-.info{padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
-.info b{font-size:15px;line-height:1.25}
-.meta{font-size:13px;color:var(--muted)}
-.why{font-size:13px;color:var(--red);font-weight:500}
-.acts{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
-.acts a,.acts button{font-size:13px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:999px;color:var(--ink);text-decoration:none;background:transparent}
-.acts a:hover,.acts button:hover{background:var(--ink);color:#fff}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+@media (prefers-reduced-motion:no-preference){.poster{transition:transform .25s ease}.card:hover .poster{transform:scale(1.03)}}
+.card b{display:block;margin-top:12px;font-size:15px;font-weight:600;line-height:1.3}
+.meta{font-size:13px;color:var(--mute)}
+.why{display:block;margin-top:2px;font-size:13px;color:var(--blue)}
+.acts{display:flex;gap:14px;margin-top:8px;font-size:14px}
+.acts a{color:var(--blue);text-decoration:none}
+.acts a::after{content:" ›"}
+.acts button{border:0;background:none;padding:0;font-size:14px;color:var(--mute)}
+.acts a:hover,.acts button:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Qué ver esta noche</h1>
-    <p id="summary"></p>
-  </div>
-  <button id="cfg" type="button">Ajustes</button>
-</header>
-<main>
+<nav class="bar">
+  <span class="brand">Qué ver</span>
   <div class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-tab="movie" aria-selected="true">Películas</button>
     <button role="tab" data-tab="tv" aria-selected="false">Series</button>
   </div>
+  <button id="cfg" type="button" class="link">Ajustes</button>
+</nav>
+
+<header class="hero">
+  <h1>Qué ver esta noche.</h1>
+  <p id="summary"></p>
+</header>
+
+<main>
   <p id="status" role="status"></p>
 
-  <section id="setup" class="ticket">
-    <div class="stub">
-      <h2>1. Conecta TMDB</h2>
+  <section id="setup" class="group">
+    <div class="item">
+      <h2>Conecta TMDB</h2>
       <p>TMDB es una base de datos gratuita que aporta géneros, títulos parecidos y disponibilidad en Netflix España. Crea una cuenta en themoviedb.org, entra en Ajustes, después en API, solicita una clave personal y pega aquí la Clave de API (32 caracteres).</p>
       <input type="text" id="key" placeholder="Clave de API de TMDB" autocomplete="off" spellcheck="false">
     </div>
-    <div class="stub">
-      <h2>2. Sube tu historial de Netflix</h2>
-      <p>Desde el navegador: Cuenta, tu perfil, Actividad de visionado, Descargar todo. Sube aquí el archivo ViewingActivity.csv. Se lee en tu dispositivo; solo los títulos se consultan en TMDB.</p>
+    <div class="item">
+      <h2>Sube tu historial de Netflix</h2>
+      <p>Desde el navegador: Cuenta, tu perfil, Actividad de visionado, Descargar todo. Sube aquí el archivo NetflixViewingHistory.csv. Se lee en tu dispositivo; solo los títulos se consultan en TMDB.</p>
       <input type="file" id="csv" accept=".csv,text/csv">
       <div id="prof" hidden>
         <label>Perfil <select id="profSel"></select></label>
-        <button id="go" type="button">Importar historial</button>
+        <button id="go" type="button" class="btn">Importar historial</button>
+      </div>
+    </div>
+    <div class="item">
+      <h2>Nota mínima en TMDB</h2>
+      <p>Solo se mostrarán títulos con una valoración igual o superior a esta. Con 2 no se filtra nada; con valores altos saldrán menos resultados.</p>
+      <div class="rng">
+        <input type="range" id="minRating" min="2" max="10" step="0.5" aria-label="Nota mínima en TMDB">
+        <output id="minVal" for="minRating"></output>
       </div>
     </div>
   </section>
 
-  <section id="grid" class="grid" aria-live="polite"></section>
+  <div id="rows" aria-live="polite"></div>
 </main>
 
 <script>
@@ -93,6 +115,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 let key=store.get('tmdbKey',''),seen=store.get('seen',{movie:[],tv:[]}),tab='movie',cache={},genreNames={},parsed=null;
+let minRating=+store.get('minRating',2)||2;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const say=t=>{$('#status').textContent=t};
 const SER=/: (Temporada|Season|Miniserie|Serie limitada|Limited Series)\b/i;
@@ -135,12 +158,12 @@ $('#csv').onchange=async e=>{
   const rows=parseCSV(await f.text());
   const h=(rows[0]||[]).map(x=>x.trim());
   const iT=h.indexOf('Title');
-  if(iT<0){say('Este archivo no parece el historial de Netflix. Busca ViewingActivity.csv.');return}
+  if(iT<0){say('Este archivo no parece el historial de Netflix. Busca NetflixViewingHistory.csv.');return}
   parsed={rows:rows.slice(1),iT,iP:h.indexOf('Profile Name'),iD:h.indexOf('Duration'),iS:h.indexOf('Supplemental Video Type')};
   const profs=[...new Set(parsed.rows.map(r=>parsed.iP>=0?r[parsed.iP]:'').filter(Boolean))];
   $('#profSel').innerHTML='<option value="">Todos</option>'+profs.map(p=>`<option>${esc(p)}</option>`).join('');
   $('#prof').hidden=false;
-  say(`${parsed.rows.length} registros leídos. Elige el perfil y pulsa Importar historial.`);
+  say(`${parsed.rows.length} registros leídos. Pulsa Importar historial.`);
 };
 
 async function matchAll(names,type,label){
@@ -197,37 +220,46 @@ async function recommend(type){
   });
   const cand={};
   await pool([1,2,3,4,5,6],3,async page=>{
-    const d=await tmdb('/discover/'+type,{with_watch_providers:8,watch_region:'ES',with_watch_monetization_types:'flatrate',with_genres:top.join('|'),sort_by:'popularity.desc','vote_count.gte':150,page});
+    const d=await tmdb('/discover/'+type,{with_watch_providers:8,watch_region:'ES',with_watch_monetization_types:'flatrate',with_genres:top.join('|'),sort_by:'popularity.desc','vote_count.gte':150,'vote_average.gte':minRating,page});
     d.results.forEach(r=>cand[r.id]=r);
   });
   return Object.values(cand).map(r=>{
     const gs=(r.genre_ids||[]).slice().sort((a,b)=>(w[b]||0)-(w[a]||0));
     const score=gs.reduce((a,g)=>a+(w[g]||0)/tot,0)*10+(r.vote_average||0)/2+(rec[r.id]||0)*3;
-    return{r,score,why:gs.filter(g=>w[g]).slice(0,2).map(g=>genreNames[type][g]).filter(Boolean).join(' y ')};
-  }).sort((a,b)=>b.score-a.score).slice(0,30);
+    return{r,score,gid:gs.find(g=>w[g]),why:gs.filter(g=>w[g]).slice(0,2).map(g=>genreNames[type][g]).filter(Boolean).join(' y ')};
+  }).sort((a,b)=>b.score-a.score).slice(0,40);
 }
 
+function cardHTML({r,why}){
+  const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
+  return`<article class="card">
+    <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}</div>
+    <b>${esc(t)}</b>
+    <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1).replace('.',',')+' en TMDB':''}</span>
+    ${why?`<span class="why">Te pega por: ${esc(why)}</span>`:''}
+    <div class="acts">
+      <a href="https://www.netflix.com/search?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir en Netflix</a>
+      <button type="button" data-seen="${r.id}">Ya la vi</button>
+    </div></article>`;
+}
 function render(){
   const ids=new Set(seen[tab].map(s=>s.id));
   const items=(cache[tab]||[]).filter(x=>!ids.has(x.r.id));
-  const g=$('#grid');
-  if(!items.length){g.innerHTML='';return}
-  g.innerHTML=items.map(({r,why})=>{
-    const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
-    return`<article class="card" data-id="${r.id}">
-      <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}</div>
-      <div class="info">
-        <b>${esc(t)}</b>
-        <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1)+'/10':''}</span>
-        ${why?`<span class="why">Te pega por: ${esc(why)}</span>`:''}
-        <div class="acts">
-          <a href="https://www.netflix.com/search?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir en Netflix</a>
-          <button type="button" data-seen="${r.id}">Ya la vi</button>
-        </div>
-      </div></article>`;
-  }).join('');
+  const box=$('#rows');
+  if(!items.length){box.innerHTML='';return}
+  const rows=[{name:'Para ti',list:items.slice(0,12)}];
+  const rest=items.slice(12),by={};
+  rest.forEach(x=>{if(x.gid)(by[x.gid]=by[x.gid]||[]).push(x)});
+  const used=new Set();
+  Object.entries(by).filter(([,l])=>l.length>=3).sort((a,b)=>b[1].length-a[1].length).slice(0,5).forEach(([g,l])=>{
+    l.forEach(x=>used.add(x.r.id));
+    rows.push({name:`Si te gusta ${(genreNames[tab][g]||'').toLowerCase()}`,list:l});
+  });
+  const left=rest.filter(x=>!used.has(x.r.id));
+  if(left.length)rows.push({name:'Más para descubrir',list:left});
+  box.innerHTML=rows.map(r=>`<section class="row"><h2>${esc(r.name)}</h2><div class="scroller" tabindex="0">${r.list.map(cardHTML).join('')}</div></section>`).join('');
 }
-$('#grid').onclick=e=>{
+$('#rows').onclick=e=>{
   const id=e.target.dataset.seen;if(!id)return;
   const x=(cache[tab]||[]).find(i=>i.r.id==id);if(!x)return;
   seen[tab].unshift({id:x.r.id,t:x.r.title||x.r.name,g:x.r.genre_ids||[]});
@@ -235,16 +267,16 @@ $('#grid').onclick=e=>{
 };
 
 function summary(){
-  $('#summary').textContent=`Tu historial: ${seen.movie.length} películas y ${seen.tv.length} series`;
+  $('#summary').textContent=`Tu historial: ${seen.movie.length} películas y ${seen.tv.length} series.`;
 }
 async function load(){
   if(!cache[tab]){
-    if(!seen[tab].length){say(tab==='tv'?'No hay series en tu historial todavía. Importa el CSV desde Ajustes.':'No hay películas en tu historial todavía. Importa el CSV desde Ajustes.');$('#grid').innerHTML='';return}
+    if(!seen[tab].length){say(tab==='tv'?'No hay series en tu historial todavía. Importa el CSV desde Ajustes.':'No hay películas en tu historial todavía. Importa el CSV desde Ajustes.');$('#rows').innerHTML='';return}
     say('Buscando entre lo que hay ahora en Netflix España…');
-    $('#grid').innerHTML='';
+    $('#rows').innerHTML='';
     try{cache[tab]=await recommend(tab)}catch(e){fail(e);return}
   }
-  say(cache[tab].length?'':'No encontré nada nuevo en Netflix España con tus gustos.');
+  say(cache[tab].length?'':'No encontré nada nuevo en Netflix España con tus gustos y esa nota mínima. Prueba a bajarla en Ajustes.');
   render();
 }
 function start(){
@@ -259,6 +291,15 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
 });
 $('#cfg').onclick=()=>{$('#setup').hidden=!$('#setup').hidden;$('#key').value=key};
 $('#key').onchange=()=>{key=$('#key').value.trim();store.set('tmdbKey',key)};
+
+const rng=$('#minRating');
+const showMin=()=>{$('#minVal').textContent=(+rng.value).toFixed(1).replace('.',',')};
+rng.value=minRating;showMin();
+rng.oninput=showMin;
+rng.onchange=()=>{
+  minRating=+rng.value;store.set('minRating',minRating);cache={};
+  if(key&&!$('#tabs').hidden&&seen[tab].length)load();
+};
 
 $('#key').value=key;
 summary();
