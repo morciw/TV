@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué ver esta noche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EEF1F6;--ink:#17203A;--red:#D93A4F;--muted:#5B6479;--line:#C5CCDC;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0;line-height:1.1}
+h1{font-weight:800;font-size:clamp(28px,6vw,44px);letter-spacing:-.02em}
+h2{font-weight:600;font-size:20px;margin-bottom:6px}
+header,main{max-width:1000px;margin:0 auto;padding:0 18px}
+header{padding-top:max(22px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+#summary{margin:6px 0 0;color:var(--muted);font-size:15px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:8px 16px;font-weight:500}
+button:hover{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tabs{display:inline-flex;margin:20px 0 14px;background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:3px}
+.tabs button{border:0;padding:7px 20px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+#status{min-height:24px;color:var(--muted);margin:4px 0 12px}
+.ticket{background:#fff;border:1.5px solid var(--ink);border-radius:16px;margin-bottom:24px}
+.stub{padding:20px 22px;position:relative}
+.stub+.stub{border-top:2px dashed var(--line)}
+.stub+.stub::before,.stub+.stub::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink)}
+.stub+.stub::before{left:-13px;clip-path:inset(0 0 0 50%)}
+.stub+.stub::after{right:-13px;clip-path:inset(0 50% 0 0)}
+.stub p{margin:0 0 12px;color:var(--muted);max-width:62ch}
+input[type=text]{width:100%;max-width:420px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+#prof{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select{padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+#go{background:var(--red);border-color:var(--red);color:#fff}
+#go:hover{background:var(--ink);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.poster{aspect-ratio:2/3;background:linear-gradient(160deg,var(--ink),#3A4672);color:#fff;display:flex;align-items:flex-end;padding:10px;font-family:"Bricolage Grotesque",sans-serif;font-weight:600}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster:has(img){padding:0}
+.info{padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.info b{font-size:15px;line-height:1.25}
+.meta{font-size:13px;color:var(--muted)}
+.why{font-size:13px;color:var(--red);font-weight:500}
+.acts{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.acts a,.acts button{font-size:13px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:999px;color:var(--ink);text-decoration:none;background:transparent}
+.acts a:hover,.acts button:hover{background:var(--ink);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Qué ver esta noche</h1>
+    <p id="summary"></p>
+  </div>
+  <button id="cfg" type="button">Ajustes</button>
+</header>
+<main>
+  <div class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-tab="movie" aria-selected="true">Películas</button>
+    <button role="tab" data-tab="tv" aria-selected="false">Series</button>
+  </div>
+  <p id="status" role="status"></p>
+
+  <section id="setup" class="ticket">
+    <div class="stub">
+      <h2>1. Conecta TMDB</h2>
+      <p>TMDB es una base de datos gratuita que aporta géneros, títulos parecidos y disponibilidad en Netflix España. Crea una cuenta en themoviedb.org, entra en Ajustes, después en API, solicita una clave personal y pega aquí la Clave de API (32 caracteres).</p>
+      <input type="text" id="key" placeholder="Clave de API de TMDB" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="stub">
+      <h2>2. Sube tu historial de Netflix</h2>
+      <p>Desde el navegador: Cuenta, tu perfil, Actividad de visionado, Descargar todo. Sube aquí el archivo ViewingActivity.csv. Se lee en tu dispositivo; solo los títulos se consultan en TMDB.</p>
+      <input type="file" id="csv" accept=".csv,text/csv">
+      <div id="prof" hidden>
+        <label>Perfil <select id="profSel"></select></label>
+        <button id="go" type="button">Importar historial</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="grid" class="grid" aria-live="polite"></section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let key=store.get('tmdbKey',''),seen=store.get('seen',{movie:[],tv:[]}),tab='movie',cache={},genreNames={},parsed=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=t=>{$('#status').textContent=t};
+const SER=/: (Temporada|Season|Miniserie|Serie limitada|Limited Series)\b/i;
+
+async function tmdb(path,params={}){
+  const u=new URL('https://api.themoviedb.org/3'+path);
+  u.searchParams.set('api_key',key);
+  u.searchParams.set('language','es-ES');
+  for(const k in params)u.searchParams.set(k,params[k]);
+  const r=await fetch(u);
+  if(r.status===401)throw new Error('clave');
+  if(!r.ok)throw new Error('tmdb '+r.status);
+  return r.json();
+}
+async function pool(items,n,fn){
+  let i=0;
+  await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const x=items[i++];await fn(x)}}));
+}
+function parseCSV(t){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;
+    else if(c==','){row.push(f);f=''}
+    else if(c=='\n'||c=='\r'){
+      if(c=='\r'&&t[i+1]=='\n')i++;
+      row.push(f);f='';
+      if(row.length>1||row[0]!=='')out.push(row);
+      row=[];
+    }else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);out.push(row)}
+  return out;
+}
+const secs=d=>String(d).split(':').reduce((a,b)=>a*60+(+b||0),0);
+
+$('#csv').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rows=parseCSV(await f.text());
+  const h=(rows[0]||[]).map(x=>x.trim());
+  const iT=h.indexOf('Title');
+  if(iT<0){say('Este archivo no parece el historial de Netflix. Busca ViewingActivity.csv.');return}
+  parsed={rows:rows.slice(1),iT,iP:h.indexOf('Profile Name'),iD:h.indexOf('Duration'),iS:h.indexOf('Supplemental Video Type')};
+  const profs=[...new Set(parsed.rows.map(r=>parsed.iP>=0?r[parsed.iP]:'').filter(Boolean))];
+  $('#profSel').innerHTML='<option value="">Todos</option>'+profs.map(p=>`<option>${esc(p)}</option>`).join('');
+  $('#prof').hidden=false;
+  say(`${parsed.rows.length} registros leídos. Elige el perfil y pulsa Importar historial.`);
+};
+
+async function matchAll(names,type,label){
+  const res=[];let n=0;
+  await pool(names.map((name,i)=>({name,i})),8,async({name,i})=>{
+    try{
+      const d=await tmdb('/search/'+type,{query:name});
+      const m=d.results&&d.results[0];
+      if(m)res[i]={id:m.id,t:m.title||m.name,g:m.genre_ids||[]};
+    }catch(e){if(e.message==='clave')throw e}
+    say(`Buscando ${label} en TMDB: ${++n} de ${names.length}`);
+  });
+  const ids=new Set();
+  return res.filter(x=>x&&!ids.has(x.id)&&ids.add(x.id));
+}
+
+$('#go').onclick=async()=>{
+  key=$('#key').value.trim()||key;
+  if(!key){say('Pega primero tu clave de TMDB.');return}
+  store.set('tmdbKey',key);
+  const p=$('#profSel').value,{rows,iT,iP,iD,iS}=parsed;
+  const movies=[],shows=[],mSet=new Set(),sSet=new Set();
+  for(const r of rows){
+    if(p&&r[iP]!==p)continue;
+    if(iS>=0&&r[iS])continue;
+    const t=(r[iT]||'').trim();if(!t)continue;
+    if(SER.test(t)){const n=t.split(': ')[0];if(!sSet.has(n)){sSet.add(n);shows.push(n)}}
+    else if(iD<0||secs(r[iD])>=1800){if(!mSet.has(t)){mSet.add(t);movies.push(t)}}
+  }
+  try{
+    const m=await matchAll(movies,'movie','películas');
+    const s=await matchAll(shows,'tv','series');
+    seen={movie:m,tv:s};store.set('seen',seen);cache={};
+    start();
+  }catch(e){fail(e)}
+};
+function fail(e){
+  say(e.message==='clave'?'La clave no es válida. Revísala en TMDB, en Ajustes, API.':'No se pudo conectar con TMDB. Inténtalo de nuevo.');
+  $('#setup').hidden=false;
+}
+
+async function recommend(type){
+  const list=seen[type];
+  const w={};list.forEach(s=>s.g.forEach(g=>w[g]=(w[g]||0)+1));
+  const tot=Object.values(w).reduce((a,b)=>a+b,0)||1;
+  const top=Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,4).map(e=>e[0]);
+  if(!genreNames[type]){
+    const d=await tmdb(`/genre/${type}/list`);
+    genreNames[type]={};d.genres.forEach(g=>genreNames[type][g.id]=g.name);
+  }
+  const rec={};
+  await pool(list.slice(0,15),5,async s=>{
+    try{const d=await tmdb(`/${type}/${s.id}/recommendations`);d.results.forEach(r=>rec[r.id]=(rec[r.id]||0)+1)}catch(e){}
+  });
+  const cand={};
+  await pool([1,2,3,4,5,6],3,async page=>{
+    const d=await tmdb('/discover/'+type,{with_watch_providers:8,watch_region:'ES',with_watch_monetization_types:'flatrate',with_genres:top.join('|'),sort_by:'popularity.desc','vote_count.gte':150,page});
+    d.results.forEach(r=>cand[r.id]=r);
+  });
+  return Object.values(cand).map(r=>{
+    const gs=(r.genre_ids||[]).slice().sort((a,b)=>(w[b]||0)-(w[a]||0));
+    const score=gs.reduce((a,g)=>a+(w[g]||0)/tot,0)*10+(r.vote_average||0)/2+(rec[r.id]||0)*3;
+    return{r,score,why:gs.filter(g=>w[g]).slice(0,2).map(g=>genreNames[type][g]).filter(Boolean).join(' y ')};
+  }).sort((a,b)=>b.score-a.score).slice(0,30);
+}
+
+function render(){
+  const ids=new Set(seen[tab].map(s=>s.id));
+  const items=(cache[tab]||[]).filter(x=>!ids.has(x.r.id));
+  const g=$('#grid');
+  if(!items.length){g.innerHTML='';return}
+  g.innerHTML=items.map(({r,why})=>{
+    const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
+    return`<article class="card" data-id="${r.id}">
+      <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}</div>
+      <div class="info">
+        <b>${esc(t)}</b>
+        <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1)+'/10':''}</span>
+        ${why?`<span class="why">Te pega por: ${esc(why)}</span>`:''}
+        <div class="acts">
+          <a href="https://www.netflix.com/search?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir en Netflix</a>
+          <button type="button" data-seen="${r.id}">Ya la vi</button>
+        </div>
+      </div></article>`;
+  }).join('');
+}
+$('#grid').onclick=e=>{
+  const id=e.target.dataset.seen;if(!id)return;
+  const x=(cache[tab]||[]).find(i=>i.r.id==id);if(!x)return;
+  seen[tab].unshift({id:x.r.id,t:x.r.title||x.r.name,g:x.r.genre_ids||[]});
+  store.set('seen',seen);render();summary();
+};
+
+function summary(){
+  $('#summary').textContent=`Tu historial: ${seen.movie.length} películas y ${seen.tv.length} series`;
+}
+async function load(){
+  if(!cache[tab]){
+    if(!seen[tab].length){say(tab==='tv'?'No hay series en tu historial todavía. Importa el CSV desde Ajustes.':'No hay películas en tu historial todavía. Importa el CSV desde Ajustes.');$('#grid').innerHTML='';return}
+    say('Buscando entre lo que hay ahora en Netflix España…');
+    $('#grid').innerHTML='';
+    try{cache[tab]=await recommend(tab)}catch(e){fail(e);return}
+  }
+  say(cache[tab].length?'':'No encontré nada nuevo en Netflix España con tus gustos.');
+  render();
+}
+function start(){
+  summary();
+  $('#setup').hidden=true;$('#tabs').hidden=false;
+  load();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  load();
+});
+$('#cfg').onclick=()=>{$('#setup').hidden=!$('#setup').hidden;$('#key').value=key};
+$('#key').onchange=()=>{key=$('#key').value.trim();store.set('tmdbKey',key)};
+
+$('#key').value=key;
+summary();
+if(key&&(seen.movie.length||seen.tv.length))start();
+</script>
+</body>
+</html>
