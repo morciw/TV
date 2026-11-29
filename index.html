@@ -55,9 +55,9 @@ input[type=range]{flex:1;accent-color:var(--blue)}
 .scroller{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -22px;padding:4px 22px 20px;scroll-padding-left:22px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .scroller::-webkit-scrollbar{display:none}
 .card{flex:0 0 clamp(150px,42vw,190px);scroll-snap-align:start}
-.poster{aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#E8E8ED,#C7C7CC);box-shadow:0 4px 18px rgba(0,0,0,.14);display:flex;align-items:flex-end;padding:12px;font-size:15px;font-weight:600}
-.poster:has(img){padding:0}
-.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#E8E8ED,#C7C7CC);box-shadow:0 4px 18px rgba(0,0,0,.14);display:flex;align-items:flex-end;padding:12px;font-size:15px;font-weight:600}
+.poster:has(>img){padding:0}
+.poster>img{width:100%;height:100%;object-fit:cover;display:block}
 @media (prefers-reduced-motion:no-preference){.poster{transition:transform .25s ease}.card:hover .poster{transform:scale(1.03)}}
 .card b{display:block;margin-top:12px;font-size:15px;font-weight:600;line-height:1.3}
 .meta{font-size:13px;color:var(--mute)}
@@ -67,6 +67,15 @@ input[type=range]{flex:1;accent-color:var(--blue)}
 .acts a::after{content:" ›"}
 .acts button{border:0;background:none;padding:0;font-size:14px;color:var(--mute)}
 .acts a:hover,.acts button:hover{text-decoration:underline}
+.acts{flex-wrap:wrap}
+.badges{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+.badges img,.pb{width:28px;height:28px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.45);background:#fff;display:block}
+.pb{display:grid;place-items:center;font-size:14px;font-weight:700}
+.wide{grid-column:1/-1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{border:0;border-radius:980px;padding:8px 16px;font-size:14px;font-weight:500;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.chips button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
+.foot{margin-top:48px;font-size:12px;color:var(--mute);max-width:70ch}
 </style>
 </head>
 <body>
@@ -90,7 +99,7 @@ input[type=range]{flex:1;accent-color:var(--blue)}
   <section id="setup" class="group">
     <div class="item">
       <h2>Conecta TMDB</h2>
-      <p>TMDB es una base de datos gratuita que aporta géneros, títulos parecidos y disponibilidad en Netflix España. Crea una cuenta en themoviedb.org, entra en Ajustes, después en API, solicita una clave personal y pega aquí la Clave de API (32 caracteres).</p>
+      <p>TMDB es una base de datos gratuita que aporta géneros, títulos parecidos y disponibilidad en Netflix, Prime Video y Crunchyroll en España. Crea una cuenta en themoviedb.org, entra en Ajustes, después en API, solicita una clave personal y pega aquí la Clave de API (32 caracteres).</p>
       <input type="text" id="key" placeholder="Clave de API de TMDB" autocomplete="off" spellcheck="false">
     </div>
     <div class="item">
@@ -119,9 +128,21 @@ input[type=range]{flex:1;accent-color:var(--blue)}
         <output id="yearVal" for="minYear"></output>
       </div>
     </div>
+    <div class="f wide">
+      <label>Género</label>
+      <div class="chips" id="genres" role="group" aria-label="Género">
+        <button type="button" data-g="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-g="familia" aria-pressed="false">Familia</button>
+        <button type="button" data-g="accion" aria-pressed="false">Acción</button>
+        <button type="button" data-g="fantasia" aria-pressed="false">Fantasía</button>
+        <button type="button" data-g="thriller" aria-pressed="false">Thriller</button>
+        <button type="button" data-g="otros" aria-pressed="false">Otros</button>
+      </div>
+    </div>
   </section>
 
   <div id="rows" aria-live="polite"></div>
+  <p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</p>
 </main>
 
 <script>
@@ -131,7 +152,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 let key=store.get('tmdbKey',''),seen=store.get('seen',{movie:[],tv:[]}),tab='movie',cache={},genreNames={},parsed=null;
-let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0;
+let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0,genre=store.get('genre','todos'),logos={};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const say=t=>{$('#status').textContent=t};
 const SER=/: (Temporada|Season|Miniserie|Serie limitada|Limited Series)\b/i;
@@ -221,7 +242,31 @@ function fail(e){
   $('#setup').hidden=false;
 }
 
+const PROVS={
+  8:{n:'Netflix',u:q=>'https://www.netflix.com/search?q='+q},
+  119:{n:'Prime Video',u:q=>'https://www.primevideo.com/search/?phrase='+q},
+  283:{n:'Crunchyroll',u:q=>'https://www.crunchyroll.com/search?q='+q}
+};
+const GEN={
+  familia:{movie:[10751],tv:[10751]},
+  accion:{movie:[28],tv:[10759]},
+  fantasia:{movie:[14],tv:[10765]},
+  thriller:{movie:[53],tv:[9648,80]}
+};
+async function loadLogos(){
+  if(Object.keys(logos).length)return;
+  for(const t of ['movie','tv']){
+    try{
+      const d=await tmdb(`/watch/providers/${t}`,{watch_region:'ES'});
+      d.results.forEach(p=>{if(PROVS[p.provider_id]&&!logos[p.provider_id])logos[p.provider_id]=p.logo_path});
+    }catch(e){}
+  }
+}
+const badges=r=>(r.provs||[]).map(p=>logos[p]?`<img src="https://image.tmdb.org/t/p/w92${logos[p]}" alt="${PROVS[p].n}" title="${PROVS[p].n}">`:`<span class="pb" title="${PROVS[p].n}">${PROVS[p].n[0]}</span>`).join('');
+const links=(r,t)=>(r.provs||[]).map(p=>`<a href="${PROVS[p].u(encodeURIComponent(t))}" target="_blank" rel="noopener">${PROVS[p].n}</a>`).join('');
+
 async function recommend(type){
+  await loadLogos();
   const list=seen[type];
   const w={};list.forEach(s=>s.g.forEach(g=>w[g]=(w[g]||0)+1));
   const tot=Object.values(w).reduce((a,b)=>a+b,0)||1;
@@ -238,12 +283,25 @@ async function recommend(type){
     });
     recCache[type]=rec;
   }
+  const base={watch_region:'ES',with_watch_monetization_types:'flatrate',sort_by:'popularity.desc','vote_count.gte':150,'vote_average.gte':minRating,[type==='movie'?'primary_release_date.gte':'first_air_date.gte']:minYear+'-01-01'};
+  if(GEN[genre])base.with_genres=GEN[genre][type].join('|');
+  else if(genre==='todos')base.with_genres=top.join('|');
+  if(genre==='familia'&&type==='movie'){base.certification_country='ES';base['certification.lte']='12'}
+  const pages=genre==='otros'?[1,2,3,4,5,6]:[1,2,3,4],jobs=[];
+  Object.keys(PROVS).forEach(p=>pages.forEach(page=>jobs.push({p,page})));
   const cand={};
-  await pool([1,2,3,4,5,6],3,async page=>{
-    const d=await tmdb('/discover/'+type,{with_watch_providers:8,watch_region:'ES',with_watch_monetization_types:'flatrate',with_genres:top.join('|'),sort_by:'popularity.desc','vote_count.gte':150,'vote_average.gte':minRating,[type==='movie'?'primary_release_date.gte':'first_air_date.gte']:minYear+'-01-01',page});
-    d.results.forEach(r=>cand[r.id]=r);
+  await pool(jobs,4,async({p,page})=>{
+    try{
+      const d=await tmdb('/discover/'+type,{...base,with_watch_providers:p,page});
+      d.results.forEach(r=>{(cand[r.id]=cand[r.id]||{...r,provs:[]}).provs.push(+p)});
+    }catch(e){if(e.message==='clave')throw e}
   });
-  return Object.values(cand).map(r=>{
+  let found=Object.values(cand);
+  if(genre==='otros'){
+    const ex=new Set(Object.values(GEN).flatMap(g=>g[type]));
+    found=found.filter(r=>!(r.genre_ids||[]).some(g=>ex.has(g)));
+  }
+  return found.map(r=>{
     const gs=(r.genre_ids||[]).slice().sort((a,b)=>(w[b]||0)-(w[a]||0));
     const score=gs.reduce((a,g)=>a+(w[g]||0)/tot,0)*10+(r.vote_average||0)/2+(rec[r.id]||0)*3;
     return{r,score,gid:gs.find(g=>w[g]),why:gs.filter(g=>w[g]).slice(0,2).map(g=>genreNames[type][g]).filter(Boolean).join(' y ')};
@@ -253,12 +311,12 @@ async function recommend(type){
 function cardHTML({r,why}){
   const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
   return`<article class="card">
-    <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}</div>
+    <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}<div class="badges">${badges(r)}</div></div>
     <b>${esc(t)}</b>
     <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1).replace('.',',')+' en TMDB':''}</span>
     ${why?`<span class="why">Te pega por: ${esc(why)}</span>`:''}
     <div class="acts">
-      <a href="https://www.netflix.com/search?q=${encodeURIComponent(t)}" target="_blank" rel="noopener">Abrir en Netflix</a>
+      ${links(r,t)}
       <button type="button" data-seen="${r.id}">Ya la vi</button>
     </div></article>`;
 }
@@ -292,13 +350,13 @@ function summary(){
 async function load(){
   if(!cache[tab]){
     if(!seen[tab].length){say(tab==='tv'?'No hay series en tu historial todavía. Importa el CSV desde Ajustes.':'No hay películas en tu historial todavía. Importa el CSV desde Ajustes.');$('#rows').innerHTML='';return}
-    say('Buscando entre lo que hay ahora en Netflix España…');
+    say('Buscando en Netflix, Prime Video y Crunchyroll…');
     $('#rows').innerHTML='';
     const id=++loadId,t=tab;
     try{const res=await recommend(t);if(id!==loadId)return;cache[t]=res}
     catch(e){if(id===loadId)fail(e);return}
   }
-  say(cache[tab].length?'':'No encontré nada nuevo en Netflix España con esos filtros. Prueba a bajar la nota mínima o a elegir un año anterior.');
+  say(cache[tab].length?'':'No encontré nada nuevo en tus plataformas con esos filtros. Prueba a bajar la nota mínima, a elegir un año anterior o a cambiar de género.');
   render();
 }
 function start(){
@@ -326,6 +384,15 @@ const refilter=()=>{
   if(key&&seen[tab].length)load();
 };
 rng.onchange=refilter;yr.onchange=refilter;
+
+if(!['todos','familia','accion','fantasia','thriller','otros'].includes(genre))genre='todos';
+const chips=document.querySelectorAll('#genres button');
+const markGenre=()=>chips.forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===genre));
+markGenre();
+chips.forEach(b=>b.onclick=()=>{
+  genre=b.dataset.g;store.set('genre',genre);markGenre();cache={};
+  if(key&&seen[tab].length)load();
+});
 
 $('#key').value=key;
 summary();
