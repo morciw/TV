@@ -20,7 +20,7 @@ button{cursor:pointer}
 .brand{font-weight:600}
 .tabs{display:inline-flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px}
 .tabs button{border:0;background:transparent;border-radius:7px;padding:5px 16px;font-size:13px;font-weight:500}
-.tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tabs button[aria-selected=true],.tabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .link{justify-self:end;border:0;background:none;color:var(--blue);font-size:14px;padding:6px 0}
 .link:hover{text-decoration:underline}
 
@@ -76,6 +76,43 @@ input[type=range]{flex:1;accent-color:var(--blue)}
 .chips button{border:0;border-radius:980px;padding:8px 16px;font-size:14px;font-weight:500;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .chips button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:none}
 .foot{margin-top:48px;font-size:12px;color:var(--mute);max-width:70ch}
+.card{cursor:pointer}
+a.btn{display:inline-block;text-decoration:none}
+body.lock{overflow:hidden}
+.detail{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.dbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 22px 0;background:rgba(255,255,255,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
+.dbar .link{font-size:17px}
+.dbar span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwrap{max-width:900px;margin:0 auto;padding:0 22px 64px}
+.dload{color:var(--mute);padding-top:40px}
+.dhero{height:clamp(160px,34vw,340px);margin:0 -22px;background:#2A2A2E center/cover no-repeat;position:relative}
+.dhero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#fff 0,rgba(255,255,255,0) 65%)}
+.dmain{position:relative;z-index:1;display:grid;grid-template-columns:clamp(110px,28vw,220px) 1fr;gap:24px;margin-top:-70px;align-items:end}
+.dmain .poster{box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.dt{margin:0;font-size:clamp(26px,5vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:700}
+.tagline{margin:6px 0 0;color:var(--mute);font-size:18px}
+.dmeta{margin:10px 0 0;color:var(--mute)}
+.dsec{margin-top:36px}
+.dsec h3{margin:0 0 12px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.dsec p{margin:0;max-width:68ch}
+.dsec a,.facts a{color:var(--blue);text-decoration:none}
+.tags span{display:inline-block;background:var(--alt);border-radius:980px;padding:5px 14px;font-size:14px;margin:0 6px 6px 0}
+.facts{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:10px 20px;margin:0}
+.facts dt{color:var(--mute);font-size:15px}
+.facts dd{margin:0}
+.pgroups{display:grid;gap:18px}
+.provs{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
+.prov{display:flex;align-items:center;gap:8px;font-size:14px}
+.prov img{width:36px;height:36px;border-radius:9px}
+.alinks{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+.person{flex:0 0 110px;scroll-snap-align:start;font-size:13px}
+.person img,.person .ph{width:110px;height:140px;object-fit:cover;border-radius:12px;background:var(--alt);display:block}
+.person b{display:block;margin-top:8px;line-height:1.25}
+.person span{color:var(--mute)}
+.dsec .flags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.flags span{border-radius:980px;padding:5px 14px;font-size:14px;font-weight:500}
+.flags .ok{background:#E3F4E8;color:#1B6B35}
+.flags .no{background:var(--alt);color:var(--mute)}
 </style>
 </head>
 <body>
@@ -111,6 +148,11 @@ input[type=range]{flex:1;accent-color:var(--blue)}
         <button id="go" type="button" class="btn">Importar historial</button>
       </div>
     </div>
+    <div class="item">
+      <h2>Audios disponibles (opcional)</h2>
+      <p>Para ver en la ficha en qué idiomas de audio está cada película, por ejemplo castellano o catalán, la app usa la API gratuita Streaming Availability, con 100 consultas al día. Crea una cuenta gratuita en rapidapi.com, busca Streaming Availability, suscríbete al plan gratuito y pega aquí tu clave (la llaman X-RapidAPI-Key).</p>
+      <input type="text" id="rkey" placeholder="Clave de RapidAPI" autocomplete="off" spellcheck="false">
+    </div>
   </section>
 
   <section id="filters" class="filters" hidden>
@@ -132,11 +174,17 @@ input[type=range]{flex:1;accent-color:var(--blue)}
       <label>Género</label>
       <div class="chips" id="genres" role="group" aria-label="Género">
         <button type="button" data-g="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-g="familia" aria-pressed="false">Familia</button>
         <button type="button" data-g="accion" aria-pressed="false">Acción</button>
         <button type="button" data-g="fantasia" aria-pressed="false">Fantasía</button>
         <button type="button" data-g="thriller" aria-pressed="false">Thriller</button>
         <button type="button" data-g="otros" aria-pressed="false">Otros</button>
+      </div>
+    </div>
+    <div class="f wide">
+      <label>Edad recomendada</label>
+      <div class="tabs" id="age" role="group" aria-label="Edad recomendada" style="margin-top:8px">
+        <button type="button" data-a="12" aria-pressed="false">+12</button>
+        <button type="button" data-a="todas" aria-pressed="true">Todas</button>
       </div>
     </div>
   </section>
@@ -145,6 +193,11 @@ input[type=range]{flex:1;accent-color:var(--blue)}
   <p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</p>
 </main>
 
+<div id="detail" class="detail" hidden role="dialog" aria-modal="true" aria-label="Ficha">
+  <div class="dbar"><button id="dback" type="button" class="link">‹ Volver</button><span id="dtitle"></span></div>
+  <div class="dwrap" id="dbody"></div>
+</div>
+
 <script>
 const $=s=>document.querySelector(s);
 const store={
@@ -152,7 +205,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 let key=store.get('tmdbKey',''),seen=store.get('seen',{movie:[],tv:[]}),tab='movie',cache={},genreNames={},parsed=null;
-let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0,genre=store.get('genre','todos'),logos={};
+let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0,genre=store.get('genre','todos'),logos={},rapidKey=store.get('rapidKey',''),age=store.get('age','todas');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const say=t=>{$('#status').textContent=t};
 const SER=/: (Temporada|Season|Miniserie|Serie limitada|Limited Series)\b/i;
@@ -248,7 +301,6 @@ const PROVS={
   283:{n:'Crunchyroll',u:q=>'https://www.crunchyroll.com/search?q='+q}
 };
 const GEN={
-  familia:{movie:[10751],tv:[10751]},
   accion:{movie:[28],tv:[10759]},
   fantasia:{movie:[14],tv:[10765]},
   thriller:{movie:[53],tv:[9648,80]}
@@ -286,7 +338,7 @@ async function recommend(type){
   const base={watch_region:'ES',with_watch_monetization_types:'flatrate',sort_by:'popularity.desc','vote_count.gte':150,'vote_average.gte':minRating,[type==='movie'?'primary_release_date.gte':'first_air_date.gte']:minYear+'-01-01'};
   if(GEN[genre])base.with_genres=GEN[genre][type].join('|');
   else if(genre==='todos')base.with_genres=top.join('|');
-  if(genre==='familia'&&type==='movie'){base.certification_country='ES';base['certification.lte']='12'}
+  if(age==='12'&&type==='movie'){base.certification_country='ES';base['certification.lte']='12'}
   const pages=genre==='otros'?[1,2,3,4,5,6]:[1,2,3,4],jobs=[];
   Object.keys(PROVS).forEach(p=>pages.forEach(page=>jobs.push({p,page})));
   const cand={};
@@ -310,7 +362,7 @@ async function recommend(type){
 
 function cardHTML({r,why}){
   const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
-  return`<article class="card">
+  return`<article class="card" data-id="${r.id}">
     <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}<div class="badges">${badges(r)}</div></div>
     <b>${esc(t)}</b>
     <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1).replace('.',',')+' en TMDB':''}</span>
@@ -338,11 +390,140 @@ function render(){
   box.innerHTML=rows.map(r=>`<section class="row"><h2>${esc(r.name)}</h2><div class="scroller" tabindex="0">${r.list.map(cardHTML).join('')}</div></section>`).join('');
 }
 $('#rows').onclick=e=>{
-  const id=e.target.dataset.seen;if(!id)return;
+  const id=e.target.dataset.seen;
+  if(!id){
+    const c=e.target.closest('.card');
+    if(c&&!e.target.closest('a'))openDetail(+c.dataset.id);
+    return;
+  }
   const x=(cache[tab]||[]).find(i=>i.r.id==id);if(!x)return;
   seen[tab].unshift({id:x.r.id,t:x.r.title||x.r.name,g:x.r.genre_ids||[]});
   store.set('seen',seen);render();summary();
 };
+
+let dTok=0;
+const fmt={
+  date:s=>s?new Date(s+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'',
+  min:m=>m?(m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'):'',
+  usd:n=>n.toLocaleString('es-ES',{style:'currency',currency:'USD',maximumFractionDigits:0})
+};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+
+function detailHTML(d,type){
+  const t=d.title||d.name,ot=d.original_title||d.original_name,date=d.release_date||d.first_air_date||'';
+  let cert='';
+  if(type==='movie'){
+    const es=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='ES');
+    cert=(es?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
+  }else{
+    cert=((d.content_ratings?.results||[]).find(x=>x.iso_3166_1==='ES')||{}).rating||'';
+  }
+  const runtime=type==='movie'?fmt.min(d.runtime):(d.episode_run_time&&d.episode_run_time[0]?fmt.min(d.episode_run_time[0])+' por episodio':'');
+  const crew=d.credits?.crew||[],cast=(d.credits?.cast||[]).slice(0,14);
+  const directors=type==='movie'?crew.filter(c=>c.job==='Director').map(c=>c.name):(d.created_by||[]).map(c=>c.name);
+  const vids=(d.videos?.results||[]).filter(v=>v.site==='YouTube');
+  const trailers=vids.filter(v=>v.type==='Trailer');
+  const tr=trailers.find(v=>v.official)||trailers[0]||vids[0];
+  const wp=d['watch/providers']?.results?.ES||{};
+  const block=(label,arr)=>arr&&arr.length?`<div><b>${label}</b><div class="provs">${arr.map(p=>`<span class="prov">${p.logo_path?`<img src="https://image.tmdb.org/t/p/w92${p.logo_path}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div></div>`:'';
+  const pv=block('Con suscripción',wp.flatrate)+block('Alquiler',wp.rent)+block('Compra',wp.buy)+block('Gratis con anuncios',wp.ads||wp.free);
+  const alinks=(wp.flatrate||[]).filter(p=>PROVS[p.provider_id]).map(p=>`<a href="${PROVS[p.provider_id].u(encodeURIComponent(t))}" target="_blank" rel="noopener">Abrir en ${PROVS[p.provider_id].n} ›</a>`).join('');
+  const langs=d.spoken_languages||[];
+  const origLang=(langs.find(l=>l.iso_639_1===d.original_language)||{});
+  const rows=[
+    ['Título original',ot&&ot!==t?ot:''],
+    [type==='movie'?'Estreno':'Primera emisión',fmt.date(date)],
+    ['Duración',runtime],
+    ['Clasificación en España',cert],
+    [type==='movie'?'Dirección':'Creada por',directors.join(', ')],
+    ['Estado',d.status||''],
+    ['Temporadas',type==='tv'&&d.number_of_seasons?`${d.number_of_seasons} (${d.number_of_episodes} episodios)`:''],
+    ['Idioma original',origLang.name||origLang.english_name||d.original_language||''],
+    ['Idiomas hablados',langs.map(l=>l.name||l.english_name).join(', ')],
+    ['Países',(d.production_countries||[]).map(c=>c.name).join(', ')||(d.origin_country||[]).join(', ')],
+    ['Productoras',(d.production_companies||[]).map(c=>c.name).join(', ')],
+    ['Saga',d.belongs_to_collection?.name||''],
+    ['Presupuesto',type==='movie'&&d.budget?fmt.usd(d.budget):''],
+    ['Recaudación',type==='movie'&&d.revenue?fmt.usd(d.revenue):'']
+  ].filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')
+   +(d.homepage?`<dt>Web oficial</dt><dd><a href="${esc(d.homepage)}" target="_blank" rel="noopener">${esc(host(d.homepage))}</a></dd>`:'');
+  const meta=[date.slice(0,4),runtime,cert].filter(Boolean).join(' · ');
+  const score=d.vote_average?`${d.vote_average.toFixed(1).replace('.',',')} / 10 · ${(d.vote_count||0).toLocaleString('es-ES')} votos en TMDB`:'';
+  return`<div class="dhero"${d.backdrop_path?` style="background-image:url(https://image.tmdb.org/t/p/w780${d.backdrop_path})"`:''}></div>
+<div class="dmain">
+  <div class="poster">${d.poster_path?`<img alt="" src="https://image.tmdb.org/t/p/w342${d.poster_path}">`:esc(t)}</div>
+  <div><h2 class="dt">${esc(t)}</h2>${d.tagline?`<p class="tagline">${esc(d.tagline)}</p>`:''}${meta?`<p class="dmeta">${esc(meta)}</p>`:''}${score?`<p class="dmeta">${esc(score)}</p>`:''}</div>
+</div>
+${tr?`<p style="margin-top:22px"><a class="btn" href="https://www.youtube.com/watch?v=${esc(tr.key)}" target="_blank" rel="noopener">Ver tráiler</a></p>`:''}
+${d.overview?`<section class="dsec"><h3>Sinopsis</h3><p>${esc(d.overview)}</p></section>`:''}
+${(d.genres||[]).length?`<section class="dsec tags">${d.genres.map(g=>`<span>${esc(g.name)}</span>`).join('')}</section>`:''}
+<section class="dsec"><h3>Dónde verla en España</h3>${pv?`<div class="pgroups">${pv}</div>`:'<p>No hay datos de disponibilidad en España.</p>'}${alinks?`<div class="alinks">${alinks}</div>`:''}${wp.link?`<p style="margin-top:12px"><a href="${esc(wp.link)}" target="_blank" rel="noopener">Ver más opciones ›</a></p>`:''}</section>
+<section class="dsec" id="audios"><h3>Audios disponibles</h3>${rapidKey?'<p>Consultando…</p>':'<p>Añade tu clave de RapidAPI en Ajustes para ver los idiomas de audio de cada plataforma.</p>'}</section>
+${rows?`<section class="dsec"><h3>Ficha</h3><dl class="facts">${rows}</dl></section>`:''}
+${cast.length?`<section class="dsec"><h3>Reparto</h3><div class="scroller" tabindex="0">${cast.map(p=>`<div class="person">${p.profile_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w185${p.profile_path}">`:'<div class="ph"></div>'}<b>${esc(p.name)}</b><span>${esc(p.character||'')}</span></div>`).join('')}</div></section>`:''}
+<p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch.</p>`;
+}
+async function openDetail(id){
+  const type=tab,tk=++dTok,pane=$('#detail');
+  $('#dbody').innerHTML='<p class="dload">Cargando…</p>';$('#dtitle').textContent='';
+  pane.hidden=false;pane.scrollTop=0;document.body.classList.add('lock');
+  if(!(history.state&&history.state.d))history.pushState({d:1},'');
+  try{
+    const d=await tmdb(`/${type}/${id}`,{append_to_response:'credits,videos,watch/providers,release_dates,content_ratings,external_ids',include_video_language:'es,en,null'});
+    if(tk!==dTok)return;
+    $('#dbody').innerHTML=detailHTML(d,type);$('#dtitle').textContent=d.title||d.name||'';
+    if(rapidKey)loadAudios(type,id,d.imdb_id||d.external_ids?.imdb_id,tk);
+  }catch(e){
+    if(tk===dTok)$('#dbody').innerHTML='<p class="dload">No se pudo cargar la ficha. Inténtalo de nuevo.</p>';
+  }
+}
+const LANG={spa:'Español',cat:'Catalán',eng:'Inglés',fra:'Francés',deu:'Alemán',ita:'Italiano',por:'Portugués',jpn:'Japonés',kor:'Coreano',zho:'Chino',glg:'Gallego',eus:'Euskera',rus:'Ruso',hin:'Hindi',ara:'Árabe',tur:'Turco',pol:'Polaco',nld:'Neerlandés'};
+const audioName=a=>{
+  if(a.language==='spa')return a.region==='ESP'?'Castellano':'Español'+(a.region?' (Latinoamérica)':'');
+  return LANG[a.language]||String(a.language||'').toUpperCase();
+};
+function audiosHTML(opts){
+  const names={subscription:'Suscripción',rent:'Alquiler',buy:'Compra',free:'Gratis',addon:'Canal adicional'};
+  const has=n=>opts.some(o=>o.a.includes(n));
+  const flags=['Castellano','Catalán'].map(n=>`<span class="${has(n)?'ok':'no'}">${n}: ${has(n)?'sí':'no'}</span>`).join('');
+  const rows=opts.map(o=>`<dt>${esc(o.s)} · ${esc(names[o.ty]||o.ty)}</dt><dd>${o.a.length?esc([...new Set(o.a)].join(', ')):'Sin datos'}</dd>`).join('');
+  return`<h3>Audios disponibles</h3>${opts.length?`<p class="flags">${flags}</p><dl class="facts">${rows}</dl>`:'<p>No hay datos de audio para España.</p>'}<p class="foot" style="margin-top:14px">Datos de audio: <a href="https://www.movieofthenight.com/about/api" target="_blank" rel="noopener">Movie of the Night</a></p>`;
+}
+async function loadAudios(type,id,imdb,tk){
+  const box=$('#audios');if(!box)return;
+  try{
+    const ck=type+id,all=store.get('audioCache',{}),hit=all[ck];
+    let opts;
+    if(hit&&Date.now()-hit.t<7*864e5)opts=hit.o;
+    else{
+      const sid=imdb||`${type}/${id}`;
+      const u=new URL('https://streaming-availability.p.rapidapi.com/shows/'+sid);
+      u.searchParams.set('country','es');u.searchParams.set('series_granularity','show');
+      const r=await fetch(u,{headers:{'X-RapidAPI-Key':rapidKey,'X-RapidAPI-Host':'streaming-availability.p.rapidapi.com'}});
+      if(r.status===404)opts=[];
+      else if(r.status===401||r.status===403)throw new Error('key');
+      else if(r.status===429)throw new Error('cuota');
+      else if(!r.ok)throw new Error('http '+r.status);
+      else{
+        const j=await r.json();
+        opts=((j.streamingOptions||{}).es||[]).map(o=>({s:(o.service||{}).name||'',ty:o.type,a:(o.audios||[]).map(audioName)}));
+      }
+      all[ck]={t:Date.now(),o:opts};
+      const ks=Object.keys(all);if(ks.length>200)delete all[ks[0]];
+      store.set('audioCache',all);
+    }
+    if(tk!==dTok)return;
+    box.innerHTML=audiosHTML(opts);
+  }catch(e){
+    if(tk!==dTok)return;
+    const m=e.message==='key'?'La clave de RapidAPI no es válida o falta suscribirse al plan gratuito de Streaming Availability.':e.message==='cuota'?'Has llegado al límite de 100 consultas diarias. Vuelve a probar mañana.':'No se pudieron consultar los audios.';
+    box.innerHTML=`<h3>Audios disponibles</h3><p>${m}</p>`;
+  }
+}
+function closeDetail(){$('#detail').hidden=true;document.body.classList.remove('lock')}
+$('#dback').onclick=()=>{if(history.state&&history.state.d)history.back();else closeDetail()};
+window.addEventListener('popstate',()=>{if(!$('#detail').hidden)closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#detail').hidden)$('#dback').click()});
 
 function summary(){
   $('#summary').textContent=`Tu historial: ${seen.movie.length} películas y ${seen.tv.length} series.`;
@@ -356,7 +537,7 @@ async function load(){
     try{const res=await recommend(t);if(id!==loadId)return;cache[t]=res}
     catch(e){if(id===loadId)fail(e);return}
   }
-  say(cache[tab].length?'':'No encontré nada nuevo en tus plataformas con esos filtros. Prueba a bajar la nota mínima, a elegir un año anterior o a cambiar de género.');
+  say(cache[tab].length?(tab==='tv'&&age==='12'?'El filtro +12 solo se aplica a películas: en series TMDB no informa de la edad.':''):'No encontré nada nuevo en tus plataformas con esos filtros. Prueba a bajar la nota mínima, a elegir un año anterior, a cambiar de género o a quitar el filtro +12.');
   render();
 }
 function start(){
@@ -371,6 +552,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
 });
 $('#cfg').onclick=()=>{$('#setup').hidden=!$('#setup').hidden;$('#key').value=key};
 $('#key').onchange=()=>{key=$('#key').value.trim();store.set('tmdbKey',key)};
+$('#rkey').onchange=()=>{rapidKey=$('#rkey').value.trim();store.set('rapidKey',rapidKey)};
 
 const rng=$('#minRating'),yr=$('#minYear');
 yr.max=new Date().getFullYear();
@@ -385,16 +567,24 @@ const refilter=()=>{
 };
 rng.onchange=refilter;yr.onchange=refilter;
 
-if(!['todos','familia','accion','fantasia','thriller','otros'].includes(genre))genre='todos';
+if(!['todos','accion','fantasia','thriller','otros'].includes(genre))genre='todos';
 const chips=document.querySelectorAll('#genres button');
 const markGenre=()=>chips.forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===genre));
+const ageBtns=document.querySelectorAll('#age button');
+if(!['12','todas'].includes(age))age='todas';
+const markAge=()=>ageBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===age));
+markAge();
+ageBtns.forEach(b=>b.onclick=()=>{
+  age=b.dataset.a;store.set('age',age);markAge();cache={};
+  if(key&&seen[tab].length)load();
+});
 markGenre();
 chips.forEach(b=>b.onclick=()=>{
   genre=b.dataset.g;store.set('genre',genre);markGenre();cache={};
   if(key&&seen[tab].length)load();
 });
 
-$('#key').value=key;
+$('#key').value=key;$('#rkey').value=rapidKey;
 summary();
 if(key&&(seen.movie.length||seen.tv.length))start();
 </script>
