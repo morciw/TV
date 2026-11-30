@@ -52,8 +52,23 @@ input[type=range]{flex:1;accent-color:var(--blue)}
 #minVal,#yearVal{min-width:4.2ch;text-align:right;font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;background:var(--alt);border-radius:22px;padding:18px 28px;margin:8px 0}
 .f label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.ftoggle{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;border-radius:16px;background:var(--alt);padding:13px 18px;font-size:16px;font-weight:600;text-align:left;color:var(--ink)}
+.fsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:400;color:var(--mute)}
+.ftoggle[aria-expanded=true] .fsum{visibility:hidden}
+.ftoggle[aria-expanded=true] span:first-child{flex:0 0 auto}
+.chev{flex:0 0 auto;margin-left:auto;color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.chev{transition:transform .2s ease}}
+.ftoggle[aria-expanded=false] .chev{transform:rotate(-90deg)}
+#fpanel{margin-top:8px}
 .f .rng{max-width:none}
 .f select{width:100%;margin-top:6px}
+.sform{display:flex;gap:10px;margin:14px 0 4px}
+.sform input{flex:1;min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:17px;-webkit-appearance:none;appearance:none}
+.sform .btn{margin-right:0;padding:0 24px;font-size:16px}
+.shint{margin:6px 2px 0;font-size:13px;color:var(--mute)}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 14px;padding-bottom:20px}
+.sgrid .card{flex:none}
 @media (max-width:640px){.filters{grid-template-columns:1fr;padding:16px 20px}}
 
 .row{margin-top:40px}
@@ -196,7 +211,12 @@ body.lock{overflow:hidden}
     </div>
   </section>
 
-  <section id="filters" class="filters" hidden>
+  <section id="filters" hidden>
+    <button id="ftoggle" type="button" class="ftoggle" aria-expanded="true" aria-controls="fpanel">
+      <span>Filtros</span><span id="fsum" class="fsum"></span>
+      <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div id="fpanel" class="filters">
     <div class="f">
       <label for="minRating">Nota mínima en TMDB</label>
       <select id="minRating"></select>
@@ -223,6 +243,16 @@ body.lock{overflow:hidden}
         <button type="button" data-a="todas" aria-pressed="true">Todas</button>
       </div>
     </div>
+    </div>
+  </section>
+
+  <section id="search" hidden>
+    <form id="sform" class="sform" role="search" autocomplete="off">
+      <input type="search" id="sq" placeholder="Buscar por título" enterkeyhint="search" aria-label="Buscar por título" autocapitalize="off" spellcheck="false">
+      <button type="submit" class="btn">OK</button>
+    </form>
+    <p class="shint">Escribe parte del título. Puedes usar * por varias letras y ? por una sola.</p>
+    <div id="sres"></div>
   </section>
 
   <div id="rows" aria-live="polite"></div>
@@ -446,6 +476,65 @@ $('#rows').onclick=e=>{
   store.set('seen',seen);render();summary();
 };
 
+let sTok=0;
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function wild(q){
+  const n=norm(q.trim()),hasW=/[*?]/.test(n);
+  const body=n.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.');
+  const lit=n.split(/[*?]+/).sort((a,b)=>b.length-a.length)[0].trim();
+  return{re:new RegExp(hasW?'^'+body+'$':body),lit};
+}
+function clearSearch(){
+  sTok++;$('#sres').innerHTML='';$('#sq').value='';$('#rows').hidden=false;
+}
+function renderSearch(list,q){
+  const cards=list.map(r=>{
+    const t=r.title||r.name,y=(r.release_date||r.first_air_date||'').slice(0,4);
+    return`<article class="card" data-id="${r.id}">
+      <div class="poster">${r.poster_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${r.poster_path}">`:esc(t)}</div>
+      <b>${esc(t)}</b>
+      <span class="meta">${y}${y&&r.vote_average?' · ':''}${r.vote_average?r.vote_average.toFixed(1).replace('.',',')+' en TMDB':''}</span>
+    </article>`;
+  }).join('');
+  $('#sres').innerHTML=`<section class="row"><div class="shead"><h2>Resultados para «${esc(q)}» (${list.length})</h2><button id="sclose" type="button" class="link">Cerrar</button></div><div class="sgrid">${cards}</div></section>`;
+  $('#rows').hidden=true;
+}
+async function runSearch(q){
+  q=q.trim();
+  if(!q){clearSearch();say('');return}
+  if(!key){say('Pega primero tu clave de TMDB en Ajustes.');return}
+  const{re,lit}=wild(q);
+  if(!lit){say('Escribe al menos una palabra, además de los comodines.');return}
+  const type=tab,tk=++sTok;
+  say(`Buscando «${q}»…`);
+  try{
+    const out={};
+    for(let page=1;page<=3;page++){
+      const d=await tmdb('/search/'+type,{query:lit,page,include_adult:false});
+      (d.results||[]).forEach(r=>{
+        if([r.title||r.name,r.original_title||r.original_name].some(n=>re.test(norm(n))))out[r.id]=r;
+      });
+      if(page>=(d.total_pages||1))break;
+    }
+    if(tk!==sTok)return;
+    const list=Object.values(out).sort((a,b)=>(b.popularity||0)-(a.popularity||0));
+    if(!list.length){
+      $('#sres').innerHTML='';$('#rows').hidden=false;
+      say(`No encontré títulos que coincidan con «${q}».`);return;
+    }
+    say('');
+    renderSearch(list,q);
+    const exact=list.find(r=>norm(r.title||r.name)===norm(q));
+    if(exact||list.length===1)openDetail((exact||list[0]).id);
+  }catch(e){if(tk===sTok)fail(e)}
+}
+$('#sform').onsubmit=e=>{e.preventDefault();runSearch($('#sq').value);$('#sq').blur()};
+$('#sres').onclick=e=>{
+  if(e.target.closest('#sclose')){clearSearch();say('');return}
+  const c=e.target.closest('.card');
+  if(c)openDetail(+c.dataset.id);
+};
+
 let dTok=0;
 const fmt={
   date:s=>s?new Date(s+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'',
@@ -588,11 +677,11 @@ async function load(){
 }
 function start(){
   summary();
-  $('#setup').hidden=true;$('#tabs').hidden=false;$('#filters').hidden=false;
+  $('#setup').hidden=true;$('#tabs').hidden=false;$('#filters').hidden=false;$('#search').hidden=false;
   load();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
-  tab=b.dataset.tab;
+  tab=b.dataset.tab;clearSearch();
   document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   load();
 });
@@ -629,6 +718,27 @@ chips.forEach(b=>b.onclick=()=>{
   genre=b.dataset.g;store.set('genre',genre);markGenre();cache={};
   if(key&&seen[tab].length)load();
 });
+
+let fOpen=store.get('filtersOpen',true);
+const GLAB={todos:'',accion:'Acción',comedia:'Comedia',fantasia:'Fantasía',thriller:'Thriller',otros:'Otros'};
+function updFsum(){
+  const p=[];
+  if(minRating>2)p.push('Nota '+nf(minRating)+'+');
+  if(minYear>1900)p.push('Desde '+minYear);
+  if(GLAB[genre])p.push(GLAB[genre]);
+  if(age==='12')p.push('+12');
+  $('#fsum').textContent=p.length?p.join(' · '):'Sin filtros';
+}
+function setF(open){
+  fOpen=open;
+  $('#fpanel').hidden=!open;
+  $('#ftoggle').setAttribute('aria-expanded',open);
+  store.set('filtersOpen',open);
+}
+$('#ftoggle').onclick=()=>setF(!fOpen);
+$('#fpanel').addEventListener('click',updFsum);
+$('#fpanel').addEventListener('change',updFsum);
+updFsum();setF(fOpen);
 
 $('#key').value=key;$('#rkey').value=rapidKey;
 summary();
