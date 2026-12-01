@@ -69,6 +69,12 @@ input[type=range]{flex:1;accent-color:var(--blue)}
 .shead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 14px;padding-bottom:20px}
 .sgrid .card{flex:none}
+.listbtn{display:inline-flex;align-items:center;gap:10px;margin-top:14px;border:1px solid var(--edge);border-radius:999px;padding:9px 12px 9px 18px;font-size:15px;font-weight:600;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--glow)}
+.listbtn b{min-width:24px;padding:1px 8px;border-radius:999px;background:var(--grad);color:#fff;font-size:13px;text-align:center}
+.btn.ghost,.btn.ghost:hover{background:var(--glass);color:var(--blue);border:1px solid var(--edge);box-shadow:var(--glow)}
+.dact{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.dact .btn{margin-right:0}
+.acts button[data-later]{color:var(--blue)}
 @media (max-width:640px){.filters{grid-template-columns:1fr;padding:16px 20px}}
 
 .row{margin-top:40px}
@@ -182,6 +188,7 @@ h1{background:linear-gradient(135deg,#FF3D7F,#FF7A1A);-webkit-background-clip:te
   <div class="herotxt">
     <h1>Pelis y ¿manta?</h1>
     <p id="summary"></p>
+    <button id="listbtn" type="button" class="listbtn">Para ver más tarde <b id="listn">0</b></button>
   </div>
   <figure class="herofig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" role="img" aria-label="Una familia en el sofá, tapada con una manta y con palomitas, viendo una película en la tele">
 <defs>
@@ -230,8 +237,9 @@ h1{background:linear-gradient(135deg,#FF3D7F,#FF7A1A);-webkit-background-clip:te
     </div>
     <div class="item">
       <h2>Audios disponibles (opcional)</h2>
-      <p>Para ver en la ficha en qué idiomas de audio está cada película, por ejemplo castellano o catalán, la app usa la API gratuita Streaming Availability, con 100 consultas al día. Crea una cuenta gratuita en rapidapi.com, busca Streaming Availability, suscríbete al plan gratuito y pega aquí tu clave (la llaman X-RapidAPI-Key).</p>
+      <p id="rtext">Para ver en la ficha en qué idiomas de audio está cada película, por ejemplo castellano o catalán, la app usa la API gratuita Streaming Availability, con 100 consultas al día. Crea una cuenta gratuita en rapidapi.com, busca Streaming Availability, suscríbete al plan gratuito y pega aquí tu clave (la llaman X-RapidAPI-Key).</p>
       <input type="text" id="rkey" placeholder="Clave de RapidAPI" autocomplete="off" spellcheck="false">
+      <p id="rsaved" hidden>Clave guardada. <button type="button" id="rchange" class="link">Cambiar</button></p>
     </div>
     <div class="item">
       <h2>Sube tu historial de Netflix</h2>
@@ -292,6 +300,11 @@ h1{background:linear-gradient(135deg,#FF3D7F,#FF7A1A);-webkit-background-clip:te
   <p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</p>
 </main>
 
+<div id="listscr" class="detail" hidden role="dialog" aria-modal="true" aria-label="Para ver más tarde" style="z-index:40">
+  <div class="dbar"><button id="lback" type="button" class="link">‹ Volver</button><span>Para ver más tarde</span></div>
+  <div class="dwrap" id="lbody"></div>
+</div>
+
 <div id="detail" class="detail" hidden role="dialog" aria-modal="true" aria-label="Ficha">
   <div class="dbar"><button id="dback" type="button" class="link">‹ Volver</button><span id="dtitle"></span></div>
   <div class="dwrap" id="dbody"></div>
@@ -304,7 +317,7 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 let key=store.get('tmdbKey',''),seen=store.get('seen',{movie:[],tv:[]}),tab='movie',cache={},genreNames={},parsed=null;
-let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0,genre=store.get('genre','todos'),logos={},rapidKey=store.get('rapidKey',''),age=store.get('age','todas');
+let minRating=+store.get('minRating',2)||2,minYear=+store.get('minYear',2000)||2000,recCache={},loadId=0,genre=store.get('genre','todos'),logos={},rapidKey=store.get('rapidKey',''),age=store.get('age','todas'),tmdbBad=store.get('tmdbBad',false),rapidBad=store.get('rapidBad',false),tmdbEdit=false,rapidEdit=false,later=store.get('later',[]),dCur=null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const say=t=>{$('#status').textContent=t};
 const SER=/: (Temporada|Season|Miniserie|Serie limitada|Limited Series)\b/i;
@@ -372,7 +385,8 @@ async function matchAll(names,type,label){
 $('#go').onclick=async()=>{
   key=$('#key').value.trim()||key;
   if(!key){say('Pega primero tu clave de TMDB.');return}
-  store.set('tmdbKey',key);
+  store.set('tmdbKey',key);tmdbBad=false;tmdbEdit=false;store.set('tmdbBad',false);
+  $('#key').value='';keyUI();
   const p=$('#profSel').value,{rows,iT,iP,iD,iS}=parsed;
   const movies=[],shows=[],mSet=new Set(),sSet=new Set();
   for(const r of rows){
@@ -391,6 +405,7 @@ $('#go').onclick=async()=>{
 };
 function fail(e){
   say(e.message==='clave'?'La clave no es válida. Revísala en TMDB, en Ajustes, API.':'No se pudo conectar con TMDB. Inténtalo de nuevo.');
+  if(e.message==='clave'){tmdbBad=true;store.set('tmdbBad',true);keyUI()}
   $('#setup').hidden=false;
 }
 
@@ -477,6 +492,7 @@ function cardHTML({r,why}){
     ${why?`<span class="why">Te pega por: ${esc(why)}</span>`:''}
     <div class="acts">
       ${links(r,t)}
+      <button type="button" data-later="${r.id}">${inLater(tab,r.id)?'✓ En mi lista':'+ Para ver'}</button>
       <button type="button" data-seen="${r.id}">Ya la vi</button>
     </div></article>`;
 }
@@ -498,6 +514,12 @@ function render(){
   box.innerHTML=rows.map(r=>`<section class="row"><h2>${esc(r.name)}</h2><div class="scroller" tabindex="0">${r.list.map(cardHTML).join('')}</div></section>`).join('');
 }
 $('#rows').onclick=e=>{
+  const lt=e.target.dataset.later;
+  if(lt){
+    const y=(cache[tab]||[]).find(i=>i.r.id==lt);
+    if(y)toggleLater(laterItem(tab,y.r,y.r.provs));
+    return;
+  }
   const id=e.target.dataset.seen;
   if(!id){
     const c=e.target.closest('.card');
@@ -506,7 +528,7 @@ $('#rows').onclick=e=>{
   }
   const x=(cache[tab]||[]).find(i=>i.r.id==id);if(!x)return;
   seen[tab].unshift({id:x.r.id,t:x.r.title||x.r.name,g:x.r.genre_ids||[]});
-  store.set('seen',seen);render();summary();
+  store.set('seen',seen);later=later.filter(l=>l.k!==lkey(tab,x.r.id));store.set('later',later);updLater();render();summary();
 };
 
 let sTok=0;
@@ -568,6 +590,59 @@ $('#sres').onclick=e=>{
   if(c)openDetail(+c.dataset.id);
 };
 
+const lkey=(type,id)=>type+':'+id;
+const inLater=(type,id)=>later.some(x=>x.k===lkey(type,id));
+const laterItem=(type,r,provs)=>({k:lkey(type,r.id),id:r.id,type,t:r.title||r.name||'',y:(r.release_date||r.first_air_date||'').slice(0,4),p:r.poster_path||'',v:r.vote_average||0,g:r.genre_ids||(r.genres||[]).map(g=>g.id),provs:provs||[]});
+const unlock=()=>{if($('#detail').hidden&&$('#listscr').hidden)document.body.classList.remove('lock')};
+function toggleLater(item){
+  const i=later.findIndex(x=>x.k===item.k);
+  if(i>=0)later.splice(i,1);else later.unshift(item);
+  store.set('later',later);updLater();
+}
+function updLater(){
+  $('#listn').textContent=later.length;
+  document.querySelectorAll('#rows [data-later]').forEach(b=>{b.textContent=inLater(tab,+b.dataset.later)?'✓ En mi lista':'+ Para ver'});
+  const d=$('#dlater');
+  if(d&&dCur)d.textContent=inLater(dCur.type,dCur.id)?'✓ En mi lista':'+ Para ver más tarde';
+  if(!$('#listscr').hidden)renderList();
+}
+const laterCard=x=>`<article class="card" data-id="${x.id}" data-type="${x.type}">
+  <div class="poster">${x.p?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w342${x.p}">`:esc(x.t)}<div class="badges">${badges({provs:x.provs})}</div></div>
+  <b>${esc(x.t)}</b>
+  <span class="meta">${x.y}${x.y&&x.v?' · ':''}${x.v?x.v.toFixed(1).replace('.',',')+' en TMDB':''}</span>
+  <div class="acts"><button type="button" data-lseen="${esc(x.k)}">Ya la vi</button><button type="button" data-lrm="${esc(x.k)}">Quitar</button></div>
+</article>`;
+function renderList(){
+  const box=$('#lbody');
+  if(!later.length){box.innerHTML='<h2 class="dt" style="margin-top:28px">Para ver más tarde</h2><p class="dload">Aún no has marcado nada. Usa el botón «+ Para ver» en cualquier película o serie.</p>';return}
+  const part=(label,type)=>{const l=later.filter(x=>x.type===type);return l.length?`<section class="row"><h2>${label} (${l.length})</h2><div class="sgrid">${l.map(laterCard).join('')}</div></section>`:''};
+  box.innerHTML='<h2 class="dt" style="margin-top:28px">Para ver más tarde</h2>'+part('Películas','movie')+part('Series','tv');
+}
+function openList(){
+  renderList();
+  const s=$('#listscr');s.hidden=false;s.scrollTop=0;document.body.classList.add('lock');
+  if(!(history.state&&history.state.l))history.pushState({l:1},'');
+  if(key&&!Object.keys(logos).length)loadLogos().then(()=>{if(!s.hidden)renderList()});
+}
+function closeList(){$('#listscr').hidden=true;unlock()}
+$('#listbtn').onclick=openList;
+$('#lback').onclick=()=>{if(history.state&&history.state.l)history.back();else closeList()};
+$('#lbody').onclick=e=>{
+  const rm=e.target.dataset.lrm,sn=e.target.dataset.lseen;
+  if(rm){later=later.filter(x=>x.k!==rm);store.set('later',later);updLater();return}
+  if(sn){
+    const x=later.find(i=>i.k===sn);
+    if(x){
+      if(!seen[x.type].some(s=>s.id===x.id))seen[x.type].unshift({id:x.id,t:x.t,g:x.g||[]});
+      store.set('seen',seen);later=later.filter(i=>i.k!==sn);store.set('later',later);
+      summary();updLater();if(cache[tab])render();
+    }
+    return;
+  }
+  const c=e.target.closest('.card');
+  if(c&&!e.target.closest('button'))openDetail(+c.dataset.id,c.dataset.type);
+};
+
 let dTok=0;
 const fmt={
   date:s=>s?new Date(s+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'',
@@ -623,7 +698,7 @@ function detailHTML(d,type){
   <div><h2 class="dt">${esc(t)}</h2>${d.tagline?`<p class="tagline">${esc(d.tagline)}</p>`:''}${meta?`<p class="dmeta">${esc(meta)}</p>`:''}${score?`<p class="dmeta">${esc(score)}</p>`:''}</div>
 </div>
 <section class="dsec" id="audios" style="margin-top:28px"><h3>Audios disponibles</h3>${rapidKey?'<p>Consultando…</p>':'<p>Añade tu clave de RapidAPI en Ajustes para ver los idiomas de audio de cada plataforma.</p>'}</section>
-${tr?`<p style="margin-top:22px"><a class="btn" href="https://www.youtube.com/watch?v=${esc(tr.key)}" target="_blank" rel="noopener">Ver tráiler</a></p>`:''}
+<p class="dact">${tr?`<a class="btn" href="https://www.youtube.com/watch?v=${esc(tr.key)}" target="_blank" rel="noopener">Ver tráiler</a>`:''}<button type="button" id="dlater" class="btn ghost">+ Para ver más tarde</button></p>
 ${d.overview?`<section class="dsec"><h3>Sinopsis</h3><p>${esc(d.overview)}</p></section>`:''}
 ${(d.genres||[]).length?`<section class="dsec tags">${d.genres.map(g=>`<span>${esc(g.name)}</span>`).join('')}</section>`:''}
 <section class="dsec"><h3>Dónde verla en España</h3>${pv?`<div class="pgroups">${pv}</div>`:'<p>No hay datos de disponibilidad en España.</p>'}${alinks?`<div class="alinks">${alinks}</div>`:''}${wp.link?`<p style="margin-top:12px"><a href="${esc(wp.link)}" target="_blank" rel="noopener">Ver más opciones ›</a></p>`:''}</section>
@@ -631,8 +706,9 @@ ${rows?`<section class="dsec"><h3>Ficha</h3><dl class="facts">${rows}</dl></sect
 ${cast.length?`<section class="dsec"><h3>Reparto</h3><div class="scroller" tabindex="0">${cast.map(p=>`<div class="person">${p.profile_path?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w185${p.profile_path}">`:'<div class="ph"></div>'}<b>${esc(p.name)}</b><span>${esc(p.character||'')}</span></div>`).join('')}</div></section>`:''}
 <p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch.</p>`;
 }
-async function openDetail(id){
-  const type=tab,tk=++dTok,pane=$('#detail');
+async function openDetail(id,ty){
+  dCur=null;
+  const type=ty||tab,tk=++dTok,pane=$('#detail');
   $('#dbody').innerHTML='<p class="dload">Cargando…</p>';$('#dtitle').textContent='';
   pane.hidden=false;pane.scrollTop=0;document.body.classList.add('lock');
   if(!(history.state&&history.state.d))history.pushState({d:1},'');
@@ -640,8 +716,13 @@ async function openDetail(id){
     const d=await tmdb(`/${type}/${id}`,{append_to_response:'credits,videos,watch/providers,release_dates,content_ratings,external_ids',include_video_language:'es,en,null'});
     if(tk!==dTok)return;
     $('#dbody').innerHTML=detailHTML(d,type);$('#dtitle').textContent=d.title||d.name||'';
+    const fl=((((d['watch/providers']||{}).results||{}).ES||{}).flatrate||[]).map(p=>p.provider_id).filter(i=>PROVS[i]);
+    dCur={type,id,item:laterItem(type,d,fl)};
+    $('#dlater').onclick=()=>toggleLater(dCur.item);
+    updLater();
     if(rapidKey)loadAudios(type,id,d.imdb_id||d.external_ids?.imdb_id,tk);
   }catch(e){
+    if(e.message==='clave'){tmdbBad=true;store.set('tmdbBad',true);keyUI()}
     if(tk===dTok)$('#dbody').innerHTML='<p class="dload">No se pudo cargar la ficha. Inténtalo de nuevo.</p>';
   }
 }
@@ -683,14 +764,15 @@ async function loadAudios(type,id,imdb,tk){
     if(tk!==dTok)return;
     box.innerHTML=audiosHTML(opts);
   }catch(e){
+    if(e.message==='key'){rapidBad=true;store.set('rapidBad',true);keyUI()}
     if(tk!==dTok)return;
     const m=e.message==='key'?'La clave de RapidAPI no es válida o falta suscribirse al plan gratuito de Streaming Availability.':e.message==='cuota'?'Has llegado al límite de 100 consultas diarias. Vuelve a probar mañana.':'No se pudieron consultar los audios.';
     box.innerHTML=`<h3>Audios disponibles</h3><p>${m}</p>`;
   }
 }
-function closeDetail(){$('#detail').hidden=true;document.body.classList.remove('lock')}
+function closeDetail(){$('#detail').hidden=true;unlock()}
 $('#dback').onclick=()=>{if(history.state&&history.state.d)history.back();else closeDetail()};
-window.addEventListener('popstate',()=>{if(!$('#detail').hidden)closeDetail()});
+window.addEventListener('popstate',()=>{if(!$('#detail').hidden)closeDetail();else if(!$('#listscr').hidden)closeList()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#detail').hidden)$('#dback').click()});
 
 function summary(){
@@ -718,9 +800,17 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   load();
 });
-$('#cfg').onclick=()=>{$('#setup').hidden=!$('#setup').hidden;$('#key').value=key};
-$('#key').onchange=()=>{key=$('#key').value.trim();store.set('tmdbKey',key)};
-$('#rkey').onchange=()=>{rapidKey=$('#rkey').value.trim();store.set('rapidKey',rapidKey)};
+$('#cfg').onclick=()=>{$('#setup').hidden=!$('#setup').hidden};
+$('#key').onchange=()=>{
+  const v=$('#key').value.trim();
+  if(v){key=v;store.set('tmdbKey',key);tmdbBad=false;tmdbEdit=false;store.set('tmdbBad',false)}
+  $('#key').value='';keyUI();
+};
+$('#rkey').onchange=()=>{
+  const v=$('#rkey').value.trim();
+  if(v){rapidKey=v;store.set('rapidKey',rapidKey);rapidBad=false;rapidEdit=false;store.set('rapidBad',false)}
+  $('#rkey').value='';keyUI();
+};
 
 const rng=$('#minRating'),yr=$('#minYear');
 const nowY=new Date().getFullYear(),nf=v=>String(v).replace('.',',');
@@ -773,7 +863,16 @@ $('#fpanel').addEventListener('click',updFsum);
 $('#fpanel').addEventListener('change',updFsum);
 updFsum();setF(fOpen);
 
-$('#key').value=key;$('#rkey').value=rapidKey;
+function keyUI(){
+  const t=!key||tmdbBad||tmdbEdit,r=!rapidKey||rapidBad||rapidEdit;
+  $('#ktext').hidden=!t;$('#key').hidden=!t;$('#ksaved').hidden=t;
+  $('#rtext').hidden=!r;$('#rkey').hidden=!r;$('#rsaved').hidden=r;
+  $('#key').placeholder=key?'Pega la clave nueva de TMDB':'Clave de API de TMDB';
+  $('#rkey').placeholder=rapidKey?'Pega la clave nueva de RapidAPI':'Clave de RapidAPI';
+}
+$('#kchange').onclick=()=>{tmdbEdit=true;keyUI();$('#key').focus()};
+$('#rchange').onclick=()=>{rapidEdit=true;keyUI();$('#rkey').focus()};
+keyUI();
 summary();
 if(key&&(seen.movie.length||seen.tv.length))start();
 </script>
