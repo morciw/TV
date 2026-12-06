@@ -42,7 +42,7 @@ button{cursor:pointer}
 h1{margin:0;font-weight:800;font-size:clamp(28px,5.2vw,44px);line-height:1.1;letter-spacing:-.02em;color:#fff}
 .herofig{margin:0}
 .herofig svg{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
-@media (max-width:760px){.hero{grid-template-columns:1fr}.herofig{max-width:220px}}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.herofig{max-width:220px;margin:0 auto}}
 main{padding-bottom:72px}
 #status{min-height:24px;margin:14px 0 6px;color:var(--soft);font-size:15px}
 
@@ -119,6 +119,8 @@ a.btn{display:inline-block;text-decoration:none}
 .acts button[data-later]{color:var(--ink)}
 .acts a:hover,.acts button:hover{text-decoration:underline}
 .foot{margin-top:48px;font-size:12px;color:var(--mute);max-width:70ch}
+#npanel{margin-top:10px}
+.nmsg{margin:8px 2px;font-size:14px;color:var(--mute)}
 
 /* ficha y lista */
 .detail{position:fixed;inset:0;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(900px 480px at 50% -12%,rgba(86,100,180,.22),transparent 70%),var(--bg)}
@@ -290,7 +292,16 @@ a.btn{display:inline-block;text-decoration:none}
     <div id="sres"></div>
   </section>
 
-  <div id="rows" aria-live="polite"></div>
+  <div id="lists">
+    <section id="news" hidden>
+      <button id="ntoggle" type="button" class="ftoggle" aria-expanded="true" aria-controls="npanel">
+        <span>Novedades</span><span id="nsum" class="fsum"></span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div id="npanel"><div id="nbody"></div></div>
+    </section>
+    <div id="rows" aria-live="polite"></div>
+  </div>
   <p class="foot">Datos de TMDB. Disponibilidad por plataforma: JustWatch. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</p>
 </main>
 
@@ -539,7 +550,7 @@ function wild(q){
   return{re:new RegExp(hasW?'^'+body+'$':body),lit};
 }
 function clearSearch(){
-  sTok++;$('#sres').innerHTML='';$('#sq').value='';$('#rows').hidden=false;
+  sTok++;$('#sres').innerHTML='';$('#sq').value='';$('#lists').hidden=false;
 }
 function renderSearch(list,q){
   const cards=list.map(r=>{
@@ -551,7 +562,7 @@ function renderSearch(list,q){
     </article>`;
   }).join('');
   $('#sres').innerHTML=`<section class="row"><div class="shead"><h2>Resultados para «${esc(q)}» (${list.length})</h2><button id="sclose" type="button" class="link">Cerrar</button></div><div class="sgrid">${cards}</div></section>`;
-  $('#rows').hidden=true;
+  $('#lists').hidden=true;
 }
 async function runSearch(q){
   q=q.trim();
@@ -573,7 +584,7 @@ async function runSearch(q){
     if(tk!==sTok)return;
     const list=Object.values(out).sort((a,b)=>(b.popularity||0)-(a.popularity||0));
     if(!list.length){
-      $('#sres').innerHTML='';$('#rows').hidden=false;
+      $('#sres').innerHTML='';$('#lists').hidden=false;
       say(`No encontré títulos que coincidan con «${q}».`);return;
     }
     say('');
@@ -642,6 +653,70 @@ $('#lbody').onclick=e=>{
   const c=e.target.closest('.card');
   if(c&&!e.target.closest('button'))openDetail(+c.dataset.id,c.dataset.type);
 };
+
+const NEWS_SVC=[['netflix',8],['prime.subscription',119],['crunchyroll',283]];
+let nOpen=store.get('newsOpen',true),nTok=0;const nBusy={};
+function nMsg(t){$('#nbody').innerHTML=`<p class="nmsg">${esc(t)}</p>`;$('#nsum').textContent=''}
+function setN(open,go=true){
+  nOpen=open;$('#npanel').hidden=!open;
+  $('#ntoggle').setAttribute('aria-expanded',open);store.set('newsOpen',open);
+  if(open&&go)loadNews();
+}
+async function fetchChanges(cat,type){
+  const u=new URL('https://streaming-availability.p.rapidapi.com/changes');
+  u.searchParams.set('country','es');u.searchParams.set('change_type','new');u.searchParams.set('item_type','show');
+  u.searchParams.set('show_type',type==='tv'?'series':'movie');u.searchParams.set('catalogs',cat);
+  u.searchParams.set('order_direction','desc');u.searchParams.set('output_language','es');
+  const r=await fetch(u,{headers:{'X-RapidAPI-Key':rapidKey,'X-RapidAPI-Host':'streaming-availability.p.rapidapi.com'}});
+  if(r.status===401||r.status===403)throw new Error('key');
+  if(r.status===429)throw new Error('cuota');
+  if(!r.ok)throw new Error('http '+r.status);
+  return r.json();
+}
+const nCard=x=>`<article class="card" data-nid="${x.id}" data-ntype="${x.type}">
+  <div class="poster">${x.p?`<img loading="lazy" alt="" src="${esc(x.p)}">`:esc(x.t)}<div class="badges">${badges({provs:x.provs})}</div></div>
+  <b>${esc(x.t)}</b>
+  <span class="meta">${x.y||''}${x.y&&x.r?' · ':''}${x.r?(x.r/10).toFixed(1).replace('.',','):''}</span>
+  <span class="why">${esc(x.svc.join(', '))} · ${new Date(x.ts*1000).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
+</article>`;
+function renderNews(items){
+  $('#nsum').textContent=items.length?`${items.length} títulos`:'';
+  $('#nbody').innerHTML=items.length?`<div class="scroller" tabindex="0">${items.map(nCard).join('')}</div>`:'<p class="nmsg">No hay novedades en los últimos días.</p>';
+}
+async function loadNews(){
+  if(!nOpen||nBusy[tab])return;
+  const tk=++nTok,type=tab;
+  if(!rapidKey){nMsg('Añade tu clave de RapidAPI en Ajustes para ver las novedades.');return}
+  const ck='n1'+type,all=store.get('newsCache',{}),hit=all[ck];
+  if(hit&&Date.now()-hit.t<6*36e5){if(key)await loadLogos();if(tk===nTok)renderNews(hit.i);return}
+  nMsg('Cargando novedades…');
+  nBusy[type]=1;
+  const res=await Promise.allSettled(NEWS_SVC.map(([cat,pid])=>fetchChanges(cat,type).then(j=>({pid,j}))));
+  delete nBusy[type];
+  if(tk!==nTok)return;
+  let keyErr=false,quota=false,got=0;const map={};
+  res.forEach(r=>{
+    if(r.status==='rejected'){if(r.reason.message==='key')keyErr=true;if(r.reason.message==='cuota')quota=true;return}
+    got++;
+    const{pid,j}=r.value;
+    (j.changes||[]).forEach(c=>{
+      const sh=(j.shows||{})[c.showId];if(!sh||!sh.tmdbId)return;
+      const[tt,idn]=String(sh.tmdbId).split('/');if(!idn)return;
+      const e=map[sh.tmdbId]||(map[sh.tmdbId]={id:+idn,type:tt==='tv'?'tv':'movie',t:sh.title||'',y:sh.releaseYear||sh.firstAirYear||'',r:sh.rating||0,p:((sh.imageSet||{}).verticalPoster||{}).w360||'',ts:0,provs:[],svc:[]});
+      if(!e.provs.includes(pid))e.provs.push(pid);
+      const nm=(c.service||{}).name;if(nm&&!e.svc.includes(nm))e.svc.push(nm);
+      e.ts=Math.max(e.ts,c.timestamp||0);
+    });
+  });
+  if(keyErr){rapidBad=true;store.set('rapidBad',true);keyUI();nMsg('La clave de RapidAPI no es válida o falta suscribirse al plan gratuito de Streaming Availability. Revísala en Ajustes.');return}
+  if(!got){nMsg(quota?'Has llegado al límite de 100 consultas diarias. Vuelve a probar mañana.':'No se pudieron cargar las novedades.');return}
+  const items=Object.values(map).sort((a,b)=>b.ts-a.ts).slice(0,40);
+  all[ck]={t:Date.now(),i:items};store.set('newsCache',all);
+  if(key)await loadLogos();
+  if(tk===nTok)renderNews(items);
+}
+$('#ntoggle').onclick=()=>setN(!nOpen);
+$('#nbody').onclick=e=>{const c=e.target.closest('.card');if(c)openDetail(+c.dataset.nid,c.dataset.ntype)};
 
 let dTok=0;
 const fmt={
@@ -792,11 +867,11 @@ async function load(){
 }
 function start(){
   summary();
-  $('#setup').hidden=true;$('#tabs').hidden=false;$('#filters').hidden=false;$('#search').hidden=false;
+  $('#setup').hidden=true;$('#tabs').hidden=false;$('#filters').hidden=false;$('#search').hidden=false;$('#news').hidden=false;loadNews();
   load();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
-  tab=b.dataset.tab;clearSearch();
+  tab=b.dataset.tab;clearSearch();loadNews();
   document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   load();
 });
@@ -809,7 +884,7 @@ $('#key').onchange=()=>{
 $('#rkey').onchange=()=>{
   const v=$('#rkey').value.trim();
   if(v){rapidKey=v;store.set('rapidKey',rapidKey);rapidBad=false;rapidEdit=false;store.set('rapidBad',false)}
-  $('#rkey').value='';keyUI();
+  $('#rkey').value='';keyUI();loadNews();
 };
 
 const rng=$('#minRating'),yr=$('#minYear');
@@ -872,7 +947,7 @@ function keyUI(){
 }
 $('#kchange').onclick=()=>{tmdbEdit=true;keyUI();$('#key').focus()};
 $('#rchange').onclick=()=>{rapidEdit=true;keyUI();$('#rkey').focus()};
-keyUI();updLater();
+keyUI();updLater();setN(nOpen,false);
 summary();
 if(key&&(seen.movie.length||seen.tv.length))start();
 </script>
